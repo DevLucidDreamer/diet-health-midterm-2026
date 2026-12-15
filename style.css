@@ -87,6 +87,15 @@ body:is([data-view-mode="extra"],[data-view-mode="past"],[data-view-mode="wrong"
 }
 [data-view-mode="extra"] .bank-summary p {margin:0}
 #extra-info {grid-column:1/-1}
+#extra-topics {display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+#extra-topics button {border-radius:7px;border:1px solid #c6d4bd;padding:8px 14px;background:white;font-size:14px;color:#23483b}
+#extra-topics button[aria-pressed="true"] {background:var(--green);color:white;border-color:var(--green)}
+#recall-list h3 {font-size:15px;color:var(--green);margin:15px 0 0}
+@media(max-width:720px) {
+  #extra-topics {gap:4px;margin:5px 0}
+  #extra-topics button {flex:1 0 auto;font-size:13px;padding:9px 5px}
+  [data-view-mode="extra"] #bank-description {display:none}
+}
 #extra-info summary {cursor:pointer;width:fit-content;color:var(--green);font-weight:650;font-size:14px}
 #extra-info[open] summary {margin-bottom:12px}
 .recall-controls {display:flex;gap:6px;flex-wrap:wrap}
@@ -94,18 +103,18 @@ body:is([data-view-mode="extra"],[data-view-mode="past"],[data-view-mode="wrong"
   font-size:14px;padding:8px 12px;border:1px solid #ccd9c5;background:var(--paper);border-radius:8px
 }
 .recall-controls [aria-pressed="true"] {background:var(--green);border-color:var(--green);color:white}
-#lobe-list {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-#lobe-list>div {
+.card-grid {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.card-grid>div {
   background:white;border:1px solid var(--line);border-radius:10px;padding:10px 14px;
-  display:grid;grid-template-columns:85px 1fr;align-items:center;column-gap:12px;
+  display:grid;grid-template-columns:115px 1fr;align-items:center;column-gap:12px;
   font-size:16px;word-break:keep-all;min-height:68px
 }
-#lobe-list>div>:first-child {font-weight:700;color:var(--green)}
-#lobe-list>div:nth-child(n+3) {border-left:4px solid #518064}
+.card-grid>div>:first-child {font-weight:700;color:var(--green)}
+[data-cards="8"] .card-grid>div:nth-child(n+3) {border-left:4px solid #518064}
 .recall-cell {background:#edf3e7;min-height:42px;padding:6px;word-break:keep-all}
 .recall-cell[aria-expanded="true"] {font-size:16px;background:white}
 @media(max-width:960px) {
-  #lobe-list {grid-template-columns:1fr}
+  .card-grid {grid-template-columns:1fr}
 }
 @media(max-width:720px) {
   [data-view-mode="extra"] .bank-summary {grid-template-columns:1fr;gap:4px}
@@ -113,7 +122,7 @@ body:is([data-view-mode="extra"],[data-view-mode="past"],[data-view-mode="wrong"
   [data-view-mode="extra"] .bank-summary p {font-size:13px}
   #extra-info summary {padding-block:4px}
   .recall-controls button {font-size:13px;padding:9px 7px}
-  #lobe-list>div {grid-template-columns:70px 1fr;gap:8px;padding:9px;font-size:15px}
+  .card-grid>div {grid-template-columns:minmax(75px,32%) 1fr;gap:8px;padding:9px;font-size:15px}
   .workspace-top .tabs {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0;overflow:visible}
   .tabs .tab {grid-column:span 3; font-size:12px; text-align:center; padding:8px 0 6px}
   .tabs :is([data-view="past"],[data-view="extra"],[data-view="wrong"],[data-view="answers"]) {
