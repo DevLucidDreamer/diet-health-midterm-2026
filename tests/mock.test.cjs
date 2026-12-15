@@ -8,7 +8,7 @@ const all=[...mock,...require('../extra-questions').EXTRA_QUESTIONS,
 const core=require('../core');
 const banks=require('../question-banks');
 test('mock includes 20 OX, 6 choice, 5 multi-blank problems in order',()=>{
-  assert.equal(new Set(all.map(q=>q.id)).size,291);
+  assert.equal(new Set(all.map(q=>q.id)).size,301);
   assert.equal(banks.view('mock'),'mock');
   assert.deepEqual(banks.select(all,'mock'),mock);
   assert.equal(mock.length,31);

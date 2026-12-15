@@ -50,6 +50,10 @@ const EXTRA_QUESTIONS = (() => {
   const glucagon={label:'NCBI · 글루카곤과 간',url:'https://www.ncbi.nlm.nih.gov/books/NBK537082/'};
   const cells={label:'PubMed · 체중 감량과 지방세포 수',url:'https://pubmed.ncbi.nlm.nih.gov/18454136/'};
   const changes=['수 증가 · 크기 감소','수 감소 · 크기 증가','수 증가 · 크기 증가','수 유지 · 크기 증가'];
+  const diet='고혈압 식이요법';
+  const saltGuide={label:'WHO · 소금과 나트륨',url:'https://www.who.int/news-room/fact-sheets/detail/sodium-reduction'};
+  const potassiumGuide={label:'미국심장협회 · 칼륨과 혈압',url:'https://www.heart.org/en/health-topics/high-blood-pressure/changes-you-can-make-to-manage-high-blood-pressure/how-potassium-can-help-control-high-blood-pressure/'};
+  const foodGuide={label:'NHLBI · DASH 식사 원칙',url:'https://www.nhlbi.nih.gov/health/dash-eating-plan'};
   const groups = [
     {lecture:8, pages:[6], items:rows},
     {lecture:7, pages:[], source:islets, items:[
@@ -105,11 +109,42 @@ const EXTRA_QUESTIONS = (() => {
         ['유전 · 골밀도 · 혈액형','식습관 · 혈액형 · 골밀도','유전 · 식습관 · 호르몬 대사 이상','호르몬 대사 이상 · 혈액형 · 골밀도'],2,
         '강의에서는 소아비만과 관련된 요인으로 유전, 식습관, 호르몬 대사 이상 등을 제시한다.',null,[8]],
     ]},
+    {lecture:11, pages:[18], items:[
+      [631,diet,'11강의 고혈압 식이요법에서 하루 5 g 미만으로 제한하는 것은 나트륨 자체다.',ox,1,
+        '하루 5 g 미만은 소금 기준이다. 나트륨으로 환산하면 약 2 g(2,000 mg) 미만이다. 조리할 때 넣는 소금과 식품에 들어 있는 소금을 모두 포함한다.',saltGuide,[11,18]],
+      [632,diet,'11강에서는 총지방 섭취량을 줄이면서 단일불포화지방산과 다중불포화지방산을 공급하도록 설명한다.',ox,0,
+        '지방의 총량과 종류를 함께 본다. 포화지방이 많은 육류를 줄이고 생선이나 식물성 기름 등으로 불포화지방산을 섭취하는 방법이 있다.',foodGuide,[18,19]],
+      [633,diet,'국이나 찌개는 끓이기 시작할 때 간을 맞추고 충분히 졸이는 것이 11강의 저염 조리법이다.',ox,1,
+        '물이 증발하면 국물이 짜질 수 있다. 강의에서는 먹기 직전에 간을 맞추고 국물 섭취도 줄이도록 설명한다.',null,[11,20]],
+      [634,diet,'단맛이 강한 양념 때문에 짠맛이 약하게 느껴져도 실제 소금 함량은 높을 수 있다.',ox,0,
+        '양념치킨·버거·피자처럼 단맛과 짠맛이 함께 나는 식품은 짠맛만으로 소금 함량을 판단하기 어렵다. 라면·스낵·젓갈류도 주의할 식품이다.',null,[20]],
+
+      [635,diet,'소금과 간장 사용을 줄이면서 채소 무침에 맛을 더하기에 가장 알맞은 조합은?',
+        ['간장과 액젓','레몬즙과 다진 마늘','된장과 소금','장아찌 국물과 간장'],1,
+        '식초나 레몬즙의 신맛, 마늘·양파·후추의 향을 활용하면 짠 양념을 줄이면서도 맛을 낼 수 있다.',null,[20]],
+      [636,diet,'11강에서 비만을 동반한 고혈압의 식이요법을 설명할 때 제시한 하루 열량 기준은?',
+        ['실제체중 1 kg당 25~30 kcal','표준체중 1 kg당 35~40 kcal','실제체중 1 kg당 35~40 kcal','표준체중 1 kg당 25~30 kcal'],3,
+        '비만이 동반된 경우에 대한 강의 기준은 하루 표준체중 1 kg당 25~30 kcal다. 수치와 함께 기준이 되는 체중을 기억하자.'],
+      [637,diet,'11강 고혈압 식이요법 표에서 질소 균형을 위해 제시한 하루 단백질 공급량은 체중 1 kg당 얼마인가?',
+        ['1~1.5 g','0.1~0.5 g','2~2.5 g','3~3.5 g'],0,
+        '강의 표는 하루 체중 1 kg당 단백질 1~1.5 g을 제시한다. 열량은 kcal, 단백질은 g 단위로 묻는다.'],
+      [638,diet,'11강의 권장 식품과 소금 섭취를 줄이는 원칙을 함께 반영한 식단은?',
+        ['흰밥 · 햄구이 · 오이장아찌','잡곡밥 · 젓갈 · 짠 된장국','현미밥 · 양념 없이 데친 두부 · 레몬즙을 곁들인 채소','보리밥 · 훈제육 · 라면 국물'],2,
+        '현미·보리 같은 전곡류, 콩류, 채소와 과일을 활용한다. 전곡밥을 골라도 젓갈·장아찌·훈제육이나 짠 국물을 곁들이면 나트륨 섭취량이 늘 수 있다.',foodGuide,[18,19,20]],
+
+      [639,diet,'11강에서 바나나와 시금치 등에 들어 있는 ①은 소변으로 ②의 배출을 늘려 혈압 조절에 도움을 준다고 설명한다. 두 무기질의 이름을 쓰세요.',
+        [['칼륨','포타슘','K','K+','potassium'],['나트륨','소듐','Na','Na+','sodium']],null,
+        '칼륨(K⁺)은 나트륨(Na⁺) 배출을 돕는다. 신장 기능이 저하된 경우에는 칼륨 섭취 기준이 달라질 수 있다.',potassiumGuide],
+      [640,diet,'하루 섭취 기준이 5 g 미만인 것은 ①이고, 2,000 mg 미만인 것은 ②이다. 소금과 나트륨을 알맞은 순서로 쓰세요.',
+        [['소금','식염','염화나트륨','NaCl','salt'],['나트륨','소듐','Na','Na+','sodium']],null,
+        '소금 5 g에는 나트륨이 약 2 g 들어 있다. 2 g은 2,000 mg이므로 두 기준은 같은 제한량을 서로 다르게 표현한 것이다.',saltGuide,[11,18]],
+    ]},
   ];
   return groups.flatMap(group => group.items.map(([id, category, prompt, options, correct, explanation, reference=group.source, pages=group.pages]) => ({
     id, number:id-600, bank:'extra', lecture:group.lecture,
     lectureRefs:pages.map(page=>[group.lecture,page]), reference,
-    category, prompt, options, type:options===ox?'ox':'single', answer:[correct], explanation,
+    category, prompt, explanation,
+    ...(correct===null ? {type:'blanks',slots:options} : {type:options===ox?'ox':'single',options,answer:[correct]}),
   })));
 })();
 
@@ -133,5 +168,13 @@ const EXTRA_TOPICS = [
     ['비대', '세포 크기 증가'],
   ]},
   {lecture:8, label:'대뇌', title:'대뇌 4개 엽', cards:LOBES},
+  {lecture:11, label:'고혈압 식이요법', title:'고혈압 식이요법', cards:[
+    ['소금과 나트륨', '하루 소금 5 g 미만 ≈ 나트륨 2,000 mg 미만'],
+    ['칼륨', '소변으로 나트륨 배출을 늘려 혈압 조절에 도움'],
+    ['비만 동반 시 열량', '11강 기준 하루 표준체중 1 kg당 25~30 kcal'],
+    ['단백질', '11강 기준 하루 체중 1 kg당 1~1.5 g'],
+    ['지방과 식품 선택', '총지방을 줄이고 불포화지방산 공급. 전곡류·콩류·채소·과일 활용'],
+    ['저염 조리', '식초·레몬즙·향신료로 맛을 내고, 국과 찌개는 먹기 직전에 간하기'],
+  ]},
 ];
 if (typeof module !== 'undefined') module.exports = { EXTRA_QUESTIONS, LOBES, EXTRA_TOPICS };

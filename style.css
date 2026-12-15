@@ -92,7 +92,7 @@ body:is([data-view-mode="mock"],[data-view-mode="extra"],[data-view-mode="past"]
 #extra-topics button[aria-pressed="true"] {background:var(--green);color:white;border-color:var(--green)}
 #recall-list h3 {font-size:15px;color:var(--green);margin:15px 0 0}
 @media(max-width:720px) {
-  #extra-topics {gap:4px;margin:5px 0}
+  #extra-topics {display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:4px;margin:5px 0}
   #extra-topics button {flex:1 0 auto;font-size:13px;padding:9px 5px}
   [data-view-mode="extra"] #bank-description {display:none}
 }
