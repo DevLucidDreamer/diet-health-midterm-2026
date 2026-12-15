@@ -40,6 +40,11 @@
     const button=event.target.closest('button');
     if (button) selectExtraTopic(button.dataset.topic);
   });
+  $('#diet-practice').addEventListener('click',()=>{
+    setView('extra');
+    selectExtraTopic('11');
+    $('#extra-topics').scrollIntoView({block:'nearest'});
+  });
   function selectExtraTopic(lecture) {
     resetFilters();
     $('#lecture').value=lecture;

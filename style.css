@@ -199,6 +199,7 @@ body:is([data-view-mode="mock"],[data-view-mode="extra"],[data-view-mode="past"]
 .formats [aria-pressed="true"] {background:var(--green);color:white;border-color:var(--green)}
 #mock-notes summary {font-size:14px;font-weight:600;cursor:pointer;color:var(--green);padding:5px 0}
 #mock-notes[open] {width:100%}
+#diet-practice {display:block;margin-top:8px;background:var(--green);color:white;padding:10px 14px}
 #mock-notes dl {font-size:15px;line-height:1.7}
 #blank-form {display:grid;gap:10px}
 #blank-form label {display:flex;align-items:center;gap:12px;font-size:20px;color:var(--green)}
