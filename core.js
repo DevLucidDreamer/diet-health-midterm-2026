@@ -1,7 +1,12 @@
 /* Shared scoring and storage validation, independent of the UI. */
 const QuizCore = (() => {
   const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/[\s·.,()\-_:]/g,'');
+  function gradeSlots(q, values) {
+    return q.slots.map((aliases,i)=>typeof values?.[i]==='string' &&
+      aliases.some(answer=>normalize(answer)===normalize(values[i])));
+  }
   function grade(q, value) {
+    if(q.type==='blanks') return Array.isArray(value) && value.length===q.slots.length && gradeSlots(q,value).every(Boolean);
     if(q.type==='text') return q.accepted.some(answer => normalize(answer)===normalize(value));
     if(!Array.isArray(value) || new Set(value).size!==value.length) return false;
     return value.length===q.answer.length && q.answer.every(i=>value.includes(i));
@@ -20,7 +25,10 @@ const QuizCore = (() => {
       for(const q of questions) {
         const r=parsed.records[q.id];
         if(!r || !Number.isSafeInteger(r.attempts) || r.attempts<1 || !Number.isSafeInteger(r.wrongAttempts) || r.wrongAttempts<0 || r.wrongAttempts>r.attempts) continue;
-        if(q.type==='text' ? typeof r.value!=='string' || r.value.length>500 : !Array.isArray(r.value) || !r.value.length || new Set(r.value).size!==r.value.length || !r.value.every(i=>Number.isInteger(i) && i>=0 && i<q.options.length)) continue;
+        if(q.type==='blanks') {
+          if(!Array.isArray(r.value) || r.value.length!==q.slots.length ||
+             !r.value.every(v=>typeof v==='string' && v.length<=100 && normalize(v))) continue;
+        } else if(q.type==='text' ? typeof r.value!=='string' || r.value.length>500 : !Array.isArray(r.value) || !r.value.length || new Set(r.value).size!==r.value.length || !r.value.every(i=>Number.isInteger(i) && i>=0 && i<q.options.length)) continue;
         const correct=grade(q,r.value);
         if(!correct && r.wrongAttempts===0) continue;
         result.records[q.id]={correct,value:r.value,attempts:r.attempts,wrongAttempts:r.wrongAttempts,updatedAt:typeof r.updatedAt==='string'?r.updatedAt:''};
@@ -40,6 +48,6 @@ const QuizCore = (() => {
     for(const q of questions) if(records[q.id]) records[q.id]={...records[q.id],pending:true};
     return {...state,records};
   }
-  return {normalize,grade,record,restore,stats,restart};
+  return {normalize,gradeSlots,grade,record,restore,stats,restart};
 })();
 if(typeof module!=='undefined') module.exports=QuizCore;

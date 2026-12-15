@@ -35,7 +35,7 @@
 }
 
 /* Keep the new practice set and the review views close to the first screen. */
-body:is([data-view-mode="extra"],[data-view-mode="past"],[data-view-mode="wrong"],[data-view-mode="answers"]) .hero {
+body:is([data-view-mode="mock"],[data-view-mode="extra"],[data-view-mode="past"],[data-view-mode="wrong"],[data-view-mode="answers"]) .hero {
   position:absolute; width:1px; height:1px; min-height:0; padding:0; overflow:hidden; clip-path:inset(50%);
 }
 .header {height:66px; padding-inline:max(28px,calc((100vw - 1184px)/2))}
@@ -47,7 +47,7 @@ body:is([data-view-mode="extra"],[data-view-mode="past"],[data-view-mode="wrong"
 .tab, .text-btn, .small-btn, .select-wrap select, .search input,
 .feedback-actions button, .nav-actions button, .ox .option>span:last-child,
 .answer-item .primary-btn {font-size:14px}
-.tabs {gap:0 18px}
+.tabs {gap:0 14px}
 .tab {padding-block:16px 13px}
 .tab>span {font-size:12px}
 #guide-open {white-space:nowrap}
@@ -124,12 +124,13 @@ body:is([data-view-mode="extra"],[data-view-mode="past"],[data-view-mode="wrong"
   .recall-controls button {font-size:13px;padding:9px 7px}
   .card-grid>div {grid-template-columns:minmax(75px,32%) 1fr;gap:8px;padding:9px;font-size:15px}
   .workspace-top .tabs {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0;overflow:visible}
-  .tabs .tab {grid-column:span 3; font-size:12px; text-align:center; padding:8px 0 6px}
-  .tabs :is([data-view="past"],[data-view="extra"],[data-view="wrong"],[data-view="answers"]) {
-    order:-1; grid-column:span 3; font-size:13px; padding:11px 0 9px
+  .tabs .tab {grid-column:span 4; font-size:12px; text-align:center; padding:8px 0 6px}
+  .tabs :is([data-view="mock"],[data-view="past"],[data-view="extra"],[data-view="wrong"],[data-view="answers"],[data-view="final"]) {
+    order:-1; grid-column:span 4; font-size:13px; padding:11px 0 9px
   }
   .tabs .lecture-prefix, .tabs .tab:not([data-view="wrong"])>span {display:none}
   .tabs .tab span {font-size:11px}
+  .tabs .tab:is([data-view="mock"],[data-view="past"],[data-view="extra"]) {order:-2}
   .tabs .tab.active {background:#eef3e7}
   [data-view-mode="past"] .bank-summary {justify-content:space-between;gap:4px}
   .answer-item summary .q-number {flex-basis:3.5rem}
@@ -139,8 +140,8 @@ body:is([data-view-mode="extra"],[data-view-mode="past"],[data-view-mode="wrong"
   .tabs .tab span {margin-left:0;padding:1px 3px}
 }
 @media(min-width:920px) {
-  :is([data-view-mode="past"],[data-view-mode="extra"]) .options:not(.ox) {grid-template-columns:repeat(2,minmax(0,1fr))}
-  :is([data-view-mode="past"],[data-view-mode="extra"]) .option {min-height:65px}
+  :is([data-view-mode="mock"],[data-view-mode="past"],[data-view-mode="extra"]) .options:not(.ox) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is([data-view-mode="mock"],[data-view-mode="past"],[data-view-mode="extra"]) .option {min-height:65px}
 }
 @media(max-width:1090px) {
   .tabs {gap:0 13px}
@@ -188,4 +189,36 @@ body:is([data-view-mode="extra"],[data-view-mode="past"],[data-view-mode="wrong"
   .answer-item summary .q-number {min-width:0}
   .feedback {padding:13px}
   .feedback-actions {flex-wrap:wrap;gap:6px}
+}
+
+[data-view-mode="mock"] .bank-summary {display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px}
+[data-view-mode="mock"] .bank-summary p {margin:0}
+#mock-tools {display:flex;flex:1 0 100%;align-items:center;gap:6px 20px;flex-wrap:wrap}
+.formats {display:flex;gap:6px}
+.formats button {background:white;color:var(--green);border:1px solid #c6d4bd;border-radius:8px;padding:9px 14px;font-size:14px}
+.formats [aria-pressed="true"] {background:var(--green);color:white;border-color:var(--green)}
+#mock-notes summary {font-size:14px;font-weight:600;cursor:pointer;color:var(--green);padding:5px 0}
+#mock-notes[open] {width:100%}
+#mock-notes dl {font-size:15px;line-height:1.7}
+#blank-form {display:grid;gap:10px}
+#blank-form label {display:flex;align-items:center;gap:12px;font-size:20px;color:var(--green)}
+#blank-form input {min-width:0;flex:1;padding:11px 13px;border:1px solid #c7d4c0;border-radius:8px;color:var(--ink);font-size:16px}
+#blank-form button {justify-self:end;min-height:42px;font-size:15px}
+.slot-feedback {display:grid;gap:3px;padding:10px 12px;border-radius:8px;margin:10px 0;background:#ffffffb3;overflow-wrap:anywhere;font-size:15px}
+.right-slot {color:#215435}
+.wrong-slot {color:#993a24;font-weight:600}
+@media(max-width:1140px) and (min-width:721px) {
+  .workspace-top .tabs {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+}
+@media(max-width:720px) {
+  [data-view-mode="mock"] #bank-description {display:none}
+  [data-view-mode="mock"] #bank-title {font-size:14px}
+  .formats {width:100%;gap:4px}
+  .formats button {flex:1;white-space:nowrap;font-size:13px;padding:9px 3px}
+  #mock-tools {gap:4px}
+  #mock-notes summary {font-size:13px}
+  #mock-notes dl {grid-template-columns:1fr}
+  #mock-notes dd {margin:0 0 6px}
+  #blank-form button {width:100%}
+  .tabs .tab {padding-block:8px 6px}
 }
