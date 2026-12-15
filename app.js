@@ -7,12 +7,12 @@
   let canStore=true, state;
   try { state=QuizCore.restore(localStorage.getItem(KEY),QUESTIONS); localStorage.setItem(KEY,JSON.stringify(state)); }
   catch {canStore=false;state=QuizCore.restore(null,QUESTIONS);}
-  const DEFAULT_VIEW = 'final';
-  const BANK_BY_VIEW = { final: 'final', fresh: 'fresh', practice: 'jokbo', lecture: 'lecture' };
+  const DEFAULT_VIEW = 'past';
+  const BANK_BY_VIEW = { past: 'past', final: 'final', fresh: 'fresh', practice: 'jokbo', lecture: 'lecture' };
   const VIEWS = [...Object.keys(BANK_BY_VIEW), 'wrong', 'answers'];
   const LECTURE_TITLES = [
     '식생활과 식사', '건강과 수명', '탄수화물·단백질', '지방·미량영양소·물', '소화·흡수',
-    '비만과 체중 관리', '당뇨병', '두뇌와 영양', '체액과 기호식품', '뼈 건강',
+    '비만과 체중 관리', '당뇨병', '두뇌와 영양', '체액과 기호식품', '뼈 건강', '고혈압과 순환기',
   ];
   let view=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):DEFAULT_VIEW;
   let order=QUESTIONS.map(q=>q.id), current=null, retry=false, selected=[], toastTimer;
@@ -26,7 +26,7 @@
     lectureSelect.dataset.bank = bank;
     const bankQuestions = pool();
     const lectures = [...new Set(bankQuestions.flatMap(q => q.lecture ? [q.lecture] : []))].sort((a, b) => a - b);
-    const lectureLabel = bank === 'final' ? '6~10강 전체' : bank === 'lecture' ? '1~5강 전체' : '전체 강의';
+    const lectureLabel = bank === 'past' ? '7~11강 전체' : bank === 'final' ? '6~10강 전체' : bank === 'lecture' ? '1~5강 전체' : '전체 강의';
     lectureSelect.replaceChildren(
       new Option(lectureLabel, 'all'),
       ...lectures.map(lecture => new Option(lecture + '강 · ' + LECTURE_TITLES[lecture - 1], lecture)),
@@ -46,7 +46,7 @@
       if($('#lecture').value!=='all' && q.lecture!==Number($('#lecture').value))return false;
       const r=state.records[q.id];
       if(category!=='all' && q.category!==category) return false;
-      if(search && !QuizCore.normalize(`${QuizBanks.number(q)} ${q.prompt} ${q.category} ${QuizBanks.code(q)}`).includes(search)) return false;
+      if(search && !QuizCore.normalize(`${QuizBanks.number(q)} ${q.prompt} ${q.category} ${view==='answers' ? answerLabel(q)+' '+q.explanation : ''} ${QuizBanks.code(q)}`).includes(search)) return false;
       if(view==='wrong') return $('#ever-wrong').checked ? r?.wrongAttempts>0 : r && !r.pending && !r.correct;
       if(view==='answers') return true;
       if(status==='unanswered') return !r || r.pending;
@@ -73,7 +73,7 @@
   function answerLabel(q){return q.type==='text'?q.answerText:q.answer.map(i=>q.options[i]).join(' / ');}
   function metadata(q){return `<span class="q-number">${esc(QuizBanks.code(q))}</span>${q.lecture?`<span class="badge lecture-badge">${q.lecture}강</span>`:''}<span class="badge">${esc(q.category)}</span><span class="badge">${typeLabel(q)}</span>${q.tag?`<span class="badge modified">${esc(q.tag)}</span>`:''}`;}
   function sourceHTML(q){
-    if (q.bank === 'final') {
+    if (q.bank === 'final' || q.bank === 'past') {
       const pages = q.lectureRefs.map(([lecture, page]) => `<span>${lecture}강 · PDF ${page}쪽</span>`).join('');
       const reference = q.reference;
       return reference
@@ -88,7 +88,7 @@
   function explanation(q, record, answerOnly=false) {
     const success=answerOnly || record.correct;
     return `<section class="feedback ${success?'':'incorrect'}" aria-label="정답과 해설">
-      <h3 ${answerOnly?'':'id="feedback-title" tabindex="-1" role="status"'}>${answerOnly?'정답과 해설':success?'✓ 정답이에요. 잘 이해했어요!':'다시 기억해 볼까요?'}</h3>
+      <h3 ${answerOnly?'':'id="feedback-title" tabindex="-1" role="status"'}>${answerOnly?'정답과 해설':success?'✓ 정답이에요. 잘 이해했어요!':'오답이에요. 정답을 확인해 보세요.'}</h3>
       <p class="answer-line">정답 · ${esc(answerLabel(q))}</p>
       ${!answerOnly && q.type==='text'?`<p class="q-help">내 답: ${esc(record.value)}</p>`:''}
       <p class="explanation">${esc(q.explanation)}</p>
@@ -109,10 +109,17 @@
         return `<button class="option ${chosen?'selected':''} ${right?'is-correct':''} ${wrong?'is-wrong':''}" data-choice="${i}" ${answered?'disabled':''} ${q.type==='multi'?`aria-pressed="${chosen}"`:''}><span class="option-index">${q.type==='ox'?(i===0?'O':'×'):q.type==='multi'?(chosen?'✓':String(i+1)):String(i+1)}</span><span>${esc(q.type==='ox'?(i===0?'맞다':'틀리다'):option)}</span>${answered && q.type!=='ox' && (right||wrong)?`<span class="option-check" aria-label="${right?'정답':'오답'}">${right?'✓':'×'}</span>`:''}</button>`;
       }).join('')}</div>${q.type==='multi' && !answered?`<button id="grade-multi" class="primary-btn grade-multi" ${selected.length?'':'disabled'}>선택한 답 채점하기</button>`:''}`;
     }
-    return `<article class="question-card" aria-labelledby="question-title"><div class="question-meta"><div class="question-badges">${metadata(q)}</div><button class="bookmark-btn ${isBookmarked?'on':''}" data-action="bookmark" aria-label="${isBookmarked?'북마크 해제':'북마크 추가'}" aria-pressed="${isBookmarked}">${isBookmarked?'★':'☆'}</button></div><h2 id="question-title">${esc(q.prompt)}</h2><p class="q-help">${answered?'이 문제의 최근 풀이 결과입니다.':q.type==='text'?'입력 후 정답 확인을 누르면 바로 채점됩니다.':q.type==='multi'?'맞는 보기를 모두 선택한 후 채점하세요.':q.type==='ox'?'O 또는 X를 선택하면 바로 채점됩니다.':'보기를 선택하면 바로 채점됩니다.'}</p>${answers}${answered?explanation(q,record):''}</article>
-      <div class="question-bottom"><span>${q.bank==='fresh'?(q.examExample?'✳ 제공된 후기 예시 · 표현 정리':'✳ 강조 주제로 새로 만든 O/X 연습문제'):q.lecture?`✳ ${q.lecture}강 기반 연습문제`:q.tag?'✳ 원문의 누락·표현을 보완한 학습 문항입니다.':'✳ 족보에 수록된 문항입니다.'}</span><div class="nav-actions"><button data-action="previous" ${index<=0?'disabled':''}>← 이전</button><button data-action="next" class="next">${index<0?'남은 문제 보기':index===ids.length-1?'학습 결과 보기':'다음 문제 →'}</button></div></div>`;
+    return `<article class="question-card" aria-labelledby="question-title"><div class="question-meta"><div class="question-badges">${metadata(q)}</div><button class="bookmark-btn ${isBookmarked?'on':''}" data-action="bookmark" aria-label="${isBookmarked?'북마크 해제':'북마크 추가'}" aria-pressed="${isBookmarked}">${isBookmarked?'★':'☆'}</button></div><h2 id="question-title" tabindex="-1">${esc(q.prompt)}</h2><p class="q-help">${answered?'이 문제의 최근 풀이 결과입니다.':q.type==='text'?'입력 후 정답 확인을 누르면 바로 채점됩니다.':q.type==='multi'?'맞는 보기를 모두 선택한 후 채점하세요.':q.type==='ox'?'O 또는 X를 선택하면 바로 채점됩니다.':'보기를 선택하면 바로 채점됩니다.'}</p>${answers}
+      ${answered ? explanation(q,record) : q.bank === 'past' ? `
+        <details class="peek">
+          <summary><span>정답 보기</span><span>정답 숨기기</span><small>채점 없이 확인</small></summary>
+          ${explanation(q,null,true)}
+        </details>` : ''}
+      </article>
+      <div class="question-bottom"><span>${q.bank==='past'?'족보 재구성 · 7~11강':q.bank==='fresh'?(q.examExample?'✳ 제공된 후기 예시 · 표현 정리':'✳ 강조 주제로 새로 만든 O/X 연습문제'):q.lecture?`✳ ${q.lecture}강 기반 연습문제`:q.tag?'✳ 원문의 누락·표현을 보완한 학습 문항입니다.':'✳ 족보에 수록된 문항입니다.'}</span><div class="nav-actions"><button data-action="previous" ${index<=0?'disabled':''}>← 이전</button><button data-action="next" class="next">${index<0?ids.length?'남은 문제 보기':'학습 결과 보기':index===ids.length-1?'학습 결과 보기':'다음 문제 →'}</button></div></div>`;
   }
   function render(hold=false) {
+    document.body.dataset.viewMode=view;
     updateBankFilters();
     updateStats();
     document.querySelectorAll('[data-view]').forEach(button=>{const active=button.dataset.view===view;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
@@ -120,15 +127,21 @@
     $('#scope-wrap').hidden=isStudy();
     $('#final-info').hidden=view!=='final';
     $('#fresh-info').hidden=view!=='fresh';
-    $('#bank-title').textContent=view==='final'?'6~10강 기말 대비 · O/X 30문항':view==='fresh'?'신 족보 · 기능으로 기억하는 O/X 30문항.':view==='practice'?'족보에 있는 문제만, 한 번 더.':view==='lecture'?'강의의 핵심 개념을 예상문제로.':view==='wrong'?'틀린 문제를 문제집별로 골라 복습해요.':'문제집별 정답과 근거를 확인해요.';
-    $('#bank-description').textContent=view==='final'?'비만·당뇨병·두뇌·체액과 기호식품·뼈 건강을 복습하세요. 강의별 문제를 고르면 해설에서 PDF의 근거 쪽수를 확인할 수 있어요.':view==='fresh'?'2026.10.20 제공된 시험정보 반영 · 후기 예시 9문항 + 강조 주제 보강 21문항. 비타민의 기능, 아연·구리, 베타카로틴, EPA·DHA를 중심으로 연습해요.':view==='practice'?'족보 30문항만 포함됩니다. 원문의 누락·불명확한 표현을 복원한 문항은 표시되어 있어요.':view==='lecture'?'1~5강에서 새로 만든 100문항입니다. 강의별로 골라 풀고, 해설에서 PDF 쪽수를 확인하세요.':`${QuizBanks.label(activeBank())} 기준으로 표시합니다. 문제집, 강의 또는 주제를 선택해 범위를 좁힐 수 있어요.`;
+    $('#bank-title').textContent=view==='past'?'기말 족보 · 7~11강':view==='final'?'6~10강 기말 대비 · O/X 30문항':view==='fresh'?'신 족보 · 기능으로 기억하는 O/X 30문항.':view==='practice'?'족보에 있는 문제만, 한 번 더.':view==='lecture'?'강의의 핵심 개념을 예상문제로.':view==='wrong'?'틀린 문제를 문제집별로 골라 복습해요.':'문제집별 정답과 근거를 확인해요.';
+    $('#bank-description').textContent=view==='past'?'객관식 30문항 · O/X 10문항':view==='final'?'비만·당뇨병·두뇌·체액과 기호식품·뼈 건강을 복습하세요. 강의별 문제를 고르면 해설에서 PDF의 근거 쪽수를 확인할 수 있어요.':view==='fresh'?'2026.10.20 제공된 시험정보 반영 · 후기 예시 9문항 + 강조 주제 보강 21문항. 비타민의 기능, 아연·구리, 베타카로틴, EPA·DHA를 중심으로 연습해요.':view==='practice'?'족보 30문항만 포함됩니다. 원문의 누락·불명확한 표현을 복원한 문항은 표시되어 있어요.':view==='lecture'?'1~5강에서 새로 만든 100문항입니다. 강의별로 골라 풀고, 해설에서 PDF 쪽수를 확인하세요.':`${QuizBanks.label(activeBank())} 기준으로 표시합니다. 문제집, 강의 또는 주제를 선택해 범위를 좁힐 수 있어요.`;
+    if(view==='past') {
+      const hint=document.createElement('span');
+      hint.className='key-hint';
+      hint.textContent='숫자 1~4 또는 O·X로 답하고 방향키로 이동하세요.';
+      $('#bank-description').append(hint);
+    }
     const list=filtered(),ids=list.map(q=>q.id);
     if(!hold && !ids.includes(current)){current=ids[0]||null;retry=false;selected=[];}
     $('#map-count').textContent=`${list.length}문항`;
     $('#list-label').innerHTML=`${view==='wrong'?($('#ever-wrong').checked?'틀렸던 모든 문제':'복습할 오답'):view==='answers'?'정답·해설 모아보기':QuizBanks.label(activeBank())} <strong>${list.length}</strong>`;
     const index=ids.indexOf(current);
     $('#position-label').textContent=view==='answers'?'해설을 펼쳐 확인하세요':index>=0?`${String(index+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}`:hold?'복습 완료':'';
-    $('#question-map').innerHTML=list.map(q=>{const r=state.records[q.id],answered=r&&!r.pending;return `<button class="map-btn ${answered?(r.correct?'correct':'wrong'):''} ${q.id===current?'current':''} ${state.bookmarks.includes(q.id)?'bookmarked':''}" data-jump="${q.id}" aria-label="${esc(QuizBanks.code(q))}번 ${answered?(r.correct?'정답':'오답'):'미학습'}" ${q.id===current?'aria-current="true"':''}>${activeBank()==='all'?({final:'기',jokbo:'족',lecture:'예',fresh:'신'})[q.bank]:''}${String(QuizBanks.number(q)).padStart(2,'0')}</button>`;}).join('');
+    $('#question-map').innerHTML=list.map(q=>{const r=state.records[q.id],answered=r&&!r.pending;return `<button class="map-btn ${answered?(r.correct?'correct':'wrong'):''} ${q.id===current?'current':''} ${state.bookmarks.includes(q.id)?'bookmarked':''}" data-jump="${q.id}" aria-label="${esc(QuizBanks.code(q))}번 ${answered?(r.correct?'정답':'오답'):'미학습'}" ${q.id===current?'aria-current="true"':''}>${activeBank()==='all'?({past:'기',final:'대',jokbo:'족',lecture:'예',fresh:'신'})[q.bank]:''}${String(QuizBanks.number(q)).padStart(2,'0')}</button>`;}).join('');
     if(view==='answers') {
       $('#content').innerHTML=list.length?list.map(q=>`<details class="answer-item" id="answer-${q.id}"><summary><span class="q-number">${esc(QuizBanks.code(q))}</span><span class="answer-summary">${esc(q.prompt)}<br><span class="badge">${esc(q.category)}</span>${q.lecture?`<span class="badge lecture-badge">${q.lecture}강</span>`:''}${q.tag?`<span class="badge modified">${esc(q.tag)}</span>`:''}</span><span class="answer-expand" aria-hidden="true">+</span></summary>${explanation(q,null,true)}<button class="primary-btn" data-practice="${q.id}">이 문제 다시 풀기 →</button></details>`).join(''):emptyHTML();
       return;
@@ -136,18 +149,47 @@
     const q=QUESTIONS.find(q=>q.id===current);
     $('#content').innerHTML=q && (list.length || hold)?questionHTML(q,ids):emptyHTML();
   }
-  function emptyHTML(){const isWrong=view==='wrong',hasFilter=$('#category').value!=='all'||$('#search').value||isStudy()&&$('#status').value!=='all'||$('#lecture').value!=='all';return `<div class="empty"><span aria-hidden="true">${isWrong?'✓':'◒'}</span><h2>${hasFilter?'조건에 맞는 문제가 없어요':isWrong?'복습할 오답이 없어요':'아직 선택된 문제가 없어요'}</h2><p>${hasFilter?'다른 강의·주제를 선택하거나 검색어를 지워 보세요.':isWrong?'문제를 틀리면 여기에 자동으로 모아 드려요.<br>다시 맞힌 문제는 “한 번이라도 틀린 문제”에서 확인할 수 있어요.':'필터를 바꾸고 학습을 이어가세요.'}</p><button class="primary-btn" data-action="all">${QuizBanks.label(activeBank()==='all'?'final':activeBank())} 학습하기 →</button></div>`;}
+  function emptyHTML(){const isWrong=view==='wrong',hasFilter=$('#category').value!=='all'||$('#search').value||isStudy()&&$('#status').value!=='all'||$('#lecture').value!=='all';return `<div class="empty"><span aria-hidden="true">${isWrong?'✓':'◒'}</span><h2>${hasFilter?'조건에 맞는 문제가 없어요':isWrong?'복습할 오답이 없어요':'아직 선택된 문제가 없어요'}</h2><p>${hasFilter?'다른 강의·주제를 선택하거나 검색어를 지워 보세요.':isWrong?'문제를 틀리면 여기에 자동으로 모아 드려요.<br>다시 맞힌 문제는 “한 번이라도 틀린 문제”에서 확인할 수 있어요.':'필터를 바꾸고 학습을 이어가세요.'}</p><button class="primary-btn" data-action="all">${QuizBanks.label(activeBank()==='all'?DEFAULT_VIEW:activeBank())} 학습하기 →</button></div>`;}
   function submit(value) {
     const q=QUESTIONS.find(q=>q.id===current);
     if(!q || (state.records[q.id] && !state.records[q.id].pending && !retry)) return;
     if(q.type==='text' && !QuizCore.normalize(value)) return;
     if(q.type!=='text' && !value.length) return;
     state.records[q.id]=QuizCore.record(q,value,state.records[q.id]);retry=false;selected=[];save();render(true);
-    requestAnimationFrame(()=>$('#feedback-title')?.focus({preventScroll:true}));
+    const feedback=$('#feedback-title');
+    feedback?.focus({preventScroll:true});
+    if (q.bank==='past') $('.feedback')?.scrollIntoView({block:'nearest'});
   }
   function showToast(message){clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').hidden=false;toastTimer=setTimeout(()=>$('#toast').hidden=true,3000);}
-  function setView(next){const previousBank=activeBank();if(!Object.hasOwn(BANK_BY_VIEW, next)&&isStudy())$('#scope').value=previousBank;view=next;resetFilters();retry=false;selected=[];history.replaceState(null,'',`#${next}`);render();}
-  function navigate(delta){const ids=filtered().map(q=>q.id),idx=ids.indexOf(current);if(delta>0 && idx===ids.length-1 && idx>=0){showResults();return;}current=ids[Math.max(0,Math.min(ids.length-1,idx+delta))]||null;retry=false;selected=[];render();}
+  function focusQuestion() {
+    const heading=$('#question-title');
+    if (!heading) return;
+    heading.focus({preventScroll:true});
+    const card=$('.question-card');
+    if (card.getBoundingClientRect().top < 0 || card.getBoundingClientRect().bottom > innerHeight)
+      card.scrollIntoView({block:'start'});
+  }
+  function togglePanel(name, show) {
+    document.getElementById(name).classList.toggle('mobile-open', show);
+    document.querySelector(`[data-panel="${name}"]`).setAttribute('aria-expanded',String(show));
+  }
+  $('.mobile-tools').addEventListener('click', event=>{
+    const panel=event.target.dataset.panel;
+    if(panel) togglePanel(panel, event.target.getAttribute('aria-expanded')!=='true');
+    if(event.target.hasAttribute('data-open-guide')) $('#guide-open').click();
+  });
+  function setView(next){
+    togglePanel('question-nav',false);
+    togglePanel('tools',false);
+    const previousBank=activeBank();if(!Object.hasOwn(BANK_BY_VIEW, next)&&isStudy())$('#scope').value=previousBank;view=next;resetFilters();retry=false;selected=[];history.replaceState(null,'',`#${next}`);render();
+    $('.tab.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function navigate(delta){
+    const ids=filtered().map(q=>q.id), idx=ids.indexOf(current);
+    if(delta>0 && (!ids.length || idx===ids.length-1)){showResults();return;}
+    current=ids[Math.max(0,Math.min(ids.length-1,idx+delta))]||null;
+    retry=false;selected=[];render();focusQuestion();
+  }
   function resetFilters(){$('#category').value='all';$('#status').value='all';$('#search').value='';$('#lecture').value='all';}
   function openDialog(title,body){$('#dialog-title').textContent=title;$('#dialog-body').innerHTML=body;$('#info-dialog').showModal();}
   function restartBank(bank){
@@ -156,36 +198,55 @@
     save();if($('#info-dialog').open)$('#info-dialog').close();
     setView(QuizBanks.view(bank));
     showToast('첫 문제부터 다시 시작해요. 북마크와 누적 오답 이력은 유지됩니다.');
-    $('#short-answer')?.focus();
+    focusQuestion();$('#short-answer')?.focus();
   }
   function showResults(){
     const bank=activeBank(),s=statsForPool(),total=pool().length,complete=s.done===total;
     openDialog(`${QuizBanks.label(bank)} 학습 결과`,`<p><strong>${s.done} / ${total}문항</strong>을 학습했어요.</p><p>최근 풀이 기준 정답 ${s.correct}개 · 오답 ${s.wrong}개${s.rate===null?'':` · 정답률 ${s.rate}%`}</p><p>${complete?'한 바퀴 완성! 전체 문제를 처음부터 다시 풀거나 오답을 복습해 보세요.':'아직 풀지 않은 문제도 차근차근 이어가 보세요.'}</p>${complete?'<p>전체 다시 풀기를 누르면 선택한 문제집의 진도를 새로 시작합니다. 북마크·풀이 횟수·누적 오답 이력은 유지됩니다.</p>':''}<div class="dialog-actions">${complete?'<button class="primary-btn" id="results-restart">전체 다시 풀기 ↻</button>':'<button class="primary-btn" id="results-continue">계속 학습하기</button>'}<button class="small-btn" id="results-wrong">오답 복습하기</button></div>`);
     if(complete)$('#results-restart').onclick=()=>restartBank(bank);
-    else $('#results-continue').onclick=()=>{$('#info-dialog').close();setView(QuizBanks.view(bank));$('#status').value='unanswered';render();};
+    else $('#results-continue').onclick=()=>{$('#info-dialog').close();setView(QuizBanks.view(bank));$('#status').value='unanswered';render();focusQuestion();};
     $('#results-wrong').onclick=()=>{$('#info-dialog').close();setView('wrong');$('#scope').value=bank;render();};
   }
   $('#restart').onclick=()=>restartBank(activeBank());
   document.querySelector('.tabs').addEventListener('click',event=>{const button=event.target.closest('[data-view]');if(button)setView(button.dataset.view);});
   for(const selector of ['#category','#status','#ever-wrong','#lecture','#scope']) $(selector).addEventListener('change',()=>{if(selector==='#scope')resetFilters();retry=false;selected=[];render();});
   $('#search').addEventListener('input',()=>{retry=false;selected=[];render();});
-  $('#question-map').addEventListener('click',event=>{const button=event.target.closest('[data-jump]');if(!button)return;const id=Number(button.dataset.jump);if(view==='answers'){const detail=$(`#answer-${id}`);detail.open=true;detail.scrollIntoView({block:'nearest'});return;}current=id;retry=false;selected=[];render();});
+  $('#question-map').addEventListener('click',event=>{const button=event.target.closest('[data-jump]');if(!button)return;const id=Number(button.dataset.jump);if(view==='answers'){const detail=$(`#answer-${id}`);detail.open=true;detail.scrollIntoView({block:'nearest'});return;}current=id;retry=false;selected=[];togglePanel('question-nav',false);render();focusQuestion();});
   $('#content').addEventListener('submit',event=>{if(event.target.id==='short-form'){event.preventDefault();submit($('#short-answer').value.trim());}});
   $('#content').addEventListener('click',event=>{
     const choice=event.target.closest('[data-choice]');
     if(choice && !choice.disabled){const q=QUESTIONS.find(q=>q.id===current),i=Number(choice.dataset.choice);if(q.type==='multi'){selected=selected.includes(i)?selected.filter(n=>n!==i):[...selected,i];render(true);$(`[data-choice="${i}"]`)?.focus({preventScroll:true});}else submit([i]);return;}
     if(event.target.closest('#grade-multi')){submit([...selected]);return;}
-    const practice=event.target.closest('[data-practice]');if(practice){resetFilters();current=Number(practice.dataset.practice);view=QuizBanks.view(QUESTIONS.find(q=>q.id===current).bank);retry=true;selected=[];history.replaceState(null,'',`#${view}`);render();return;}
+    const practice=event.target.closest('[data-practice]');if(practice){resetFilters();current=Number(practice.dataset.practice);view=QuizBanks.view(QUESTIONS.find(q=>q.id===current).bank);retry=true;selected=[];history.replaceState(null,'',`#${view}`);render();focusQuestion();return;}
     const action=event.target.closest('[data-action]')?.dataset.action;
     if(action==='bookmark'){const found=state.bookmarks.includes(current);state.bookmarks=found?state.bookmarks.filter(id=>id!==current):[...state.bookmarks,current];save();render(true);showToast(found?'북마크를 해제했어요':'북마크에 저장했어요');}
-    if(action==='retry'){retry=true;selected=[];render(true);$('#short-answer')?.focus();}
+    if(action==='retry'){retry=true;selected=[];render(true);focusQuestion();$('#short-answer')?.focus();}
     if(action==='previous')navigate(-1);
     if(action==='next')navigate(1);
     if(action==='all')setView(activeBank()==='all'?DEFAULT_VIEW:QuizBanks.view(activeBank()));
   });
+  $('#content').addEventListener('toggle',event=>{
+    if(event.target.matches('.peek[open]')) event.target.querySelector('.feedback').scrollIntoView({block:'nearest'});
+  },true);
+  document.addEventListener('keydown',event=>{
+    if(view!=='past' || event.defaultPrevented || event.repeat || event.isComposing ||
+       event.ctrlKey || event.metaKey || event.altKey || $('#info-dialog').open ||
+       event.target.closest('input,select,textarea,[contenteditable]')) return;
+    const q=QUESTIONS.find(q=>q.id===current);
+    if(!q) return;
+    const key=event.key.toLowerCase();
+    const index=q.type==='ox' && ['o','x'].includes(key) ? (key==='o'?0:1) : Number(key)-1;
+    if(Number.isInteger(index) && index>=0 && index<q.options.length) {
+      event.preventDefault();
+      submit([index]);
+    } else if(key==='arrowright' || key==='arrowleft') {
+      event.preventDefault();
+      $('#content [data-action="'+(key==='arrowright'?'next':'previous')+'"]')?.click();
+    }
+  });
   $('#shuffle').onclick=()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}current=filtered()[0]?.id||null;retry=false;selected=[];render();showToast('문제 순서를 섞었어요. 학습 기록은 유지됩니다.');};
-  $('#guide-open').onclick=()=>openDialog('한입 복습 사용법',`<ol><li><strong>기말 대비</strong>에서 6~10강 O/X 30문항을 풀어요. 강의나 주제를 골라 복습할 수 있고 해설에 PDF 쪽수가 표시됩니다.</li><li><strong>신 족보</strong>는 새 시험정보를 반영한 O/X 30문항입니다. 01~09는 후기 예시, 10~30은 비타민 기능·아연과 구리·베타카로틴·EPA와 DHA의 강조 주제 보강문제입니다.</li><li><strong>족보학습</strong>에는 족보에서 가져온 30문항만 있어요. 빠진 보기 등을 복원한 문항은 표시되어 있습니다.</li><li><strong>강의자료 예상문제</strong>는 제공된 1~5강을 바탕으로 새로 만든 100문항이에요. 강의 선택에서 원하는 강의만 풀 수 있어요. 실제 출제를 보장하지는 않습니다.</li><li>답을 고르면 바로 채점됩니다. 복수선택은 모든 답 선택 후 채점, 단답형은 입력 후 정답 확인을 눌러 주세요.</li><li><strong>오답노트</strong>에서 문제집을 골라 오답만 보세요. 다시 맞히면 현재 오답에서 빠지고 “한 번이라도 틀린 문제”에 이력이 남습니다.</li><li><strong>정답·해설</strong>에서 답과 강의 근거를 확인하거나 “이 문제 다시 풀기”를 누르세요.</li><li>문제집을 모두 풀면 학습 결과 또는 상단 진도의 <strong>전체 다시 풀기</strong>로 첫 문제부터 다시 시작하세요. 선택한 문제집의 진도만 새로 시작하며 북마크·풀이 횟수·누적 오답 이력은 유지됩니다.</li></ol><p>상단 진도와 정답률은 <strong>선택한 문제집의 최근 풀이 결과</strong> 기준입니다. 강의·주제 필터는 문제 목록을 좁히며, 진도는 해당 문제집 전체 기준으로 표시됩니다.</p><p>기존 족보 풀이 기록은 유지됩니다. 기록은 현재 브라우저에만 저장되며 다른 기기·브라우저로 동기화되지 않습니다. 초기화는 모든 문제집의 기록을 지웁니다.</p><p>☆로 북마크하고 기록을 보관용 JSON으로 내려받을 수 있습니다. 모바일에서는 하단의 내려받기 버튼을 사용하세요.</p>`);
-  $('#sources-open').onclick=()=>openDialog('자료와 정답 작성 기준',`<h3>신 족보 · 2026.10.20 제공 정보</h3><p>첨부된 수강생 대화와 시험정보 후기의 O/X 30문항 형식을 반영했습니다. 후기 예시 9문항은 맞춤법·표현을 정리했고, 강조된 비타민 B12·K·B9·C·A의 기능, 아연·구리, 베타카로틴, EPA·DHA로 21문항을 추가했습니다. 2026년 1학기 후기와 수강생의 기억에 따른 제보이므로 현재 시험의 확정 문제나 공식 정답을 뜻하지 않습니다.</p><p>정답은 제공된 강의자료의 기능 설명으로 확인했습니다. 수용성 비타민이 모두 무해하다는 일반화는 B6 고용량 장기 섭취의 신경 손상 위험과 구분했습니다. 대화에서 EPA·DHA의 무엇이 증가하는지는 불명확하므로 해당 보강문제는 생선 섭취를 통한 섭취량의 증가로 범위를 명시했습니다. 개인 이름·계정·채팅 이미지는 공개 사이트에 올리지 않았습니다.</p><h3>기말 대비 · 6~10강</h3><p>2026년 2학기 제공 강의자료로 만든 O/X 연습문제 30문항입니다.</p><ul><li>6강 · 영양과 체중 및 비만관리, PDF 35쪽</li><li>7강 · 영양과 당뇨병, PDF 44쪽</li><li>8강 · 영양과 두뇌발달, PDF 34쪽</li><li>9강 · 체액균형 및 기호식품과 건강, PDF 61쪽</li><li>10강 · 영양과 뼈건강, PDF 30쪽</li></ul><h3>중간고사 학습 범위</h3><ul><li>중간 족보: 1~7쪽에 수록된 30문항</li><li>1·2강: 전통식사·섭취현황·체격·기대수명·건강수명, PDF 31쪽</li><li>3강: 영양소의 종류 및 건강한 식사, PDF 36쪽</li><li>4강: 지방·미량영양소·물, PDF 48쪽</li><li>5강: 영양소의 소화·흡수 및 과정, PDF 35쪽</li></ul><p>1~5강은 PDF 파일 4개입니다. 1·2강은 합본이므로 2강의 근거도 그 합본의 PDF 페이지 번호를 사용합니다.</p><h3>기존 문제집의 구분</h3><p>족보학습 30문항에는 새 예상문제를 섞지 않았습니다. 강의자료 예상문제 100문항은 강의의 핵심 개념·계산·기능·비교를 바탕으로 새로 작성했습니다. 강의별 10·10·25·35·20문항이며 실제 시험 출제 여부나 교수자의 공식 답안을 뜻하지 않습니다.</p><h3>족보의 복원·보정</h3><p>12·13·16·26번 누락 보기를 보완하고, 27번은 복수선택, 28번은 객관식으로 복원했습니다. 17번은 강의 도표의 비교 범위로 한정하고 18번은 근거가 불분명한 “두 배”를 제외했으며, 29번은 “지방산”을 “중성지방”으로 보정했습니다. 원문과 차이는 각 해설에서 확인할 수 있습니다.</p><p>원본 PDF는 공개 사이트에 업로드하지 않았습니다. 해설의 쪽수는 PDF 뷰어 기준입니다. 강의의 일반화된 표현은 시험 학습 기준을 명시하거나 조건을 구체화했습니다.</p><h3>보충 출처</h3><ul>${[...Object.values(sources),...Object.values(FRESH_SOURCES)].filter(s=>s.url).map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)} ↗</a></li>`).join('')}</ul><p>업데이트: 2026년 12월 1일</p>`);
+  $('#guide-open').onclick=()=>openDialog('한입 복습 사용법',`<ol><li><strong>기말 족보</strong>는 40문항입니다. 숫자 1~4 또는 O와 X로 답하고 좌우 방향키로 이동할 수 있어요. ‘정답 보기’는 풀이 기록을 바꾸지 않습니다.</li><li><strong>기말 대비</strong>에서 6~10강 O/X 30문항을 풀어요. 강의나 주제를 골라 복습할 수 있고 해설에 PDF 쪽수가 표시됩니다.</li><li><strong>신 족보</strong>는 새 시험정보를 반영한 O/X 30문항입니다. 01~09는 후기 예시, 10~30은 비타민 기능·아연과 구리·베타카로틴·EPA와 DHA의 강조 주제 보강문제입니다.</li><li><strong>족보학습</strong>에는 족보에서 가져온 30문항만 있어요. 빠진 보기 등을 복원한 문항은 표시되어 있습니다.</li><li><strong>강의자료 예상문제</strong>는 제공된 1~5강을 바탕으로 새로 만든 100문항이에요. 강의 선택에서 원하는 강의만 풀 수 있어요. 실제 출제를 보장하지는 않습니다.</li><li>답을 고르면 바로 채점됩니다. 복수선택은 모든 답 선택 후 채점, 단답형은 입력 후 정답 확인을 눌러 주세요.</li><li><strong>오답노트</strong>에서 문제집을 골라 오답만 보세요. 다시 맞히면 현재 오답에서 빠지고 “한 번이라도 틀린 문제”에 이력이 남습니다.</li><li><strong>정답·해설</strong>에서 답과 강의 근거를 확인하거나 “이 문제 다시 풀기”를 누르세요.</li><li>문제집을 모두 풀면 학습 결과 또는 상단 진도의 <strong>전체 다시 풀기</strong>로 첫 문제부터 다시 시작하세요. 선택한 문제집의 진도만 새로 시작하며 북마크·풀이 횟수·누적 오답 이력은 유지됩니다.</li></ol><p>상단 진도와 정답률은 <strong>선택한 문제집의 최근 풀이 결과</strong> 기준입니다. 강의·주제 필터는 문제 목록을 좁히며, 진도는 해당 문제집 전체 기준으로 표시됩니다.</p><p>기존 족보 풀이 기록은 유지됩니다. 기록은 현재 브라우저에만 저장되며 다른 기기·브라우저로 동기화되지 않습니다. 초기화는 모든 문제집의 기록을 지웁니다.</p><p>☆로 북마크하고 기록을 보관용 JSON으로 내려받을 수 있습니다. 모바일에서는 하단의 내려받기 버튼을 사용하세요.</p>`);
+  $('#sources-open').onclick=()=>openDialog('자료와 정답 작성 기준',`<h3>기말 족보 · 2026.12.15</h3><p>기억을 바탕으로 적은 40개 항목을 제공된 순서대로 재구성했습니다. 객관식 보기를 새로 만들고 모호한 표현은 강의자료에 맞게 구체화했습니다. 7~10강에 더해 11강 고혈압 관리와 식생활도 참고했습니다. 혈당 조절 등 보충 내용의 근거는 각 해설에서 확인할 수 있습니다. 실제 시험의 문장과 공식 답안은 다를 수 있습니다.</p><h3>신 족보 · 2026.10.20 제공 정보</h3><p>첨부된 수강생 대화와 시험정보 후기의 O/X 30문항 형식을 반영했습니다. 후기 예시 9문항은 맞춤법·표현을 정리했고, 강조된 비타민 B12·K·B9·C·A의 기능, 아연·구리, 베타카로틴, EPA·DHA로 21문항을 추가했습니다. 2026년 1학기 후기와 수강생의 기억에 따른 제보이므로 현재 시험의 확정 문제나 공식 정답을 뜻하지 않습니다.</p><p>정답은 제공된 강의자료의 기능 설명으로 확인했습니다. 수용성 비타민이 모두 무해하다는 일반화는 B6 고용량 장기 섭취의 신경 손상 위험과 구분했습니다. 대화에서 EPA·DHA의 무엇이 증가하는지는 불명확하므로 해당 보강문제는 생선 섭취를 통한 섭취량의 증가로 범위를 명시했습니다. 개인 이름·계정·채팅 이미지는 공개 사이트에 올리지 않았습니다.</p><h3>기말 대비 · 6~10강</h3><p>2026년 2학기 제공 강의자료로 만든 O/X 연습문제 30문항입니다.</p><ul><li>6강 · 영양과 체중 및 비만관리, PDF 35쪽</li><li>7강 · 영양과 당뇨병, PDF 44쪽</li><li>8강 · 영양과 두뇌발달, PDF 34쪽</li><li>9강 · 체액균형 및 기호식품과 건강, PDF 61쪽</li><li>10강 · 영양과 뼈건강, PDF 30쪽</li></ul><h3>중간고사 학습 범위</h3><ul><li>중간 족보: 1~7쪽에 수록된 30문항</li><li>1·2강: 전통식사·섭취현황·체격·기대수명·건강수명, PDF 31쪽</li><li>3강: 영양소의 종류 및 건강한 식사, PDF 36쪽</li><li>4강: 지방·미량영양소·물, PDF 48쪽</li><li>5강: 영양소의 소화·흡수 및 과정, PDF 35쪽</li></ul><p>1~5강은 PDF 파일 4개입니다. 1·2강은 합본이므로 2강의 근거도 그 합본의 PDF 페이지 번호를 사용합니다.</p><h3>기존 문제집의 구분</h3><p>족보학습 30문항에는 새 예상문제를 섞지 않았습니다. 강의자료 예상문제 100문항은 강의의 핵심 개념·계산·기능·비교를 바탕으로 새로 작성했습니다. 강의별 10·10·25·35·20문항이며 실제 시험 출제 여부나 교수자의 공식 답안을 뜻하지 않습니다.</p><h3>족보의 복원·보정</h3><p>12·13·16·26번 누락 보기를 보완하고, 27번은 복수선택, 28번은 객관식으로 복원했습니다. 17번은 강의 도표의 비교 범위로 한정하고 18번은 근거가 불분명한 “두 배”를 제외했으며, 29번은 “지방산”을 “중성지방”으로 보정했습니다. 원문과 차이는 각 해설에서 확인할 수 있습니다.</p><p>원본 PDF는 공개 사이트에 업로드하지 않았습니다. 해설의 쪽수는 PDF 뷰어 기준입니다. 강의의 일반화된 표현은 시험 학습 기준을 명시하거나 조건을 구체화했습니다.</p><h3>보충 출처</h3><ul>${[...Object.values(sources),...Object.values(FRESH_SOURCES)].filter(s=>s.url).map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)} ↗</a></li>`).join('')}</ul><p>업데이트: 2026년 12월 15일</p>`);
   $('#reset').onclick=()=>{openDialog('학습 기록을 초기화할까요?',`<p>이 브라우저에 저장된 정답·오답, 풀이 횟수와 북마크를 모두 지웁니다. 초기화 전에 필요하면 학습 기록을 내려받아 보관하세요.</p><div class="dialog-actions"><button class="small-btn" id="reset-cancel">취소</button><button class="primary-btn" id="reset-confirm">기록 초기화</button></div>`);$('#reset-cancel').onclick=()=>$('#info-dialog').close();$('#reset-confirm').onclick=()=>{state=QuizCore.restore(null,QUESTIONS);order=QUESTIONS.map(q=>q.id);current=null;retry=false;selected=[];save();resetFilters();$('#ever-wrong').checked=false;$('#info-dialog').close();setView(DEFAULT_VIEW);showToast('학습 기록을 초기화했어요');};};
   $('#export').onclick=()=>{const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),...state},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='food-wellness-study-record.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);showToast('학습 기록을 내려받았어요');};
   $('#export-mobile').onclick=()=>$('#export').click();
@@ -193,5 +254,6 @@
   $('#info-dialog').addEventListener('click',event=>{if(event.target===$('#info-dialog')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();}});
   addEventListener('storage',event=>{if(event.key===KEY){state=QuizCore.restore(event.newValue,QUESTIONS);retry=false;selected=[];render();showToast('다른 탭에서 변경한 기록을 반영했어요');}});
   addEventListener('hashchange',()=>{const next=location.hash.slice(1);if(VIEWS.includes(next))setView(next);});
+  if (view==='wrong') $('#scope').value='all';
   render();
 })();
